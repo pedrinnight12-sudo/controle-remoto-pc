@@ -63,3 +63,14 @@ test("layout padrão tem analógico, pulo e botões grandes", () => {
   assert.ok(l.joystick && l.botoes.some((b) => b.acao === "key:Space"));
   assert.ok(l.botoes.every((b) => b.tam >= 0.1));
 });
+
+import { urlDoServidor } from "../js/conexao.js";
+test("url: no PWA usa a própria origem", () => {
+  globalThis.window = {};
+  assert.equal(urlDoServidor(null, { protocol: "https:", origin: "https://pc.exemplo.ts.net" }), "wss://pc.exemplo.ts.net/ws");
+});
+test("url: no app usa o endereço salvo e completa https", () => {
+  globalThis.window = { Capacitor: { isNativePlatform: () => true } };
+  assert.equal(urlDoServidor("pc.exemplo.ts.net/", { protocol: "capacitor:", origin: "capacitor://localhost" }), "wss://pc.exemplo.ts.net/ws");
+  assert.equal(urlDoServidor("", { protocol: "capacitor:", origin: "capacitor://localhost" }), null);
+});

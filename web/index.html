@@ -1,1 +1,96 @@
-<!doctype html><title>t</title>ok
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Controle do PC</title>
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Controle PC">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main id="palco" aria-label="Tela do PC">
+    <canvas id="tela"></canvas>
+    <div id="mira" hidden></div>
+    <div id="vazio">
+      <div class="logo">🎮</div>
+      <p id="vazio-texto">Conectando ao PC…</p>
+      <button id="vazio-botao" class="btn-texto" hidden>Reconectar</button>
+    </div>
+  </main>
+
+  <div id="controles" aria-label="Controles"></div>
+
+  <button id="puxador" aria-label="Mostrar barra">▾</button>
+  <header id="barra">
+    <span id="status" class="ponto" title="Conexão"></span>
+    <select id="sel-janela" aria-label="Janela do Roblox"></select>
+    <select id="sel-qualidade" aria-label="Qualidade">
+      <option value="economia">Economia</option>
+      <option value="normal">Normal</option>
+      <option value="alta">Alta</option>
+    </select>
+    <button id="b-modo" class="chip" aria-label="Modo">🎮 Controle</button>
+    <button id="b-zoom" class="chip" aria-label="Travar zoom">🔍</button>
+    <button id="b-1x" class="chip" hidden>1×</button>
+    <button id="b-teclado" class="chip" aria-label="Digitar">⌨️</button>
+    <button id="b-editar" class="chip" aria-label="Editar botões">✏️</button>
+    <button id="b-config" class="chip" aria-label="Configurações">⚙️</button>
+  </header>
+
+  <div id="toast" role="status" hidden></div>
+
+  <section id="editor" class="painel" hidden>
+    <div class="linha"><b>Editar botão</b><button id="ed-fechar" class="x">✕</button></div>
+    <label>Nome <input id="ed-rotulo" type="text" maxlength="8"></label>
+    <label>Ação <select id="ed-acao"></select></label>
+    <label>Tipo
+      <select id="ed-modo">
+        <option value="apertar">Apertar (enquanto segura o dedo)</option>
+        <option value="segurar">Segurar (toque liga / desliga)</option>
+      </select>
+    </label>
+    <label>Tamanho <input id="ed-tam" type="range" min="0.1" max="0.4" step="0.01"></label>
+    <button id="ed-apagar" class="btn-texto perigo">Apagar botão</button>
+  </section>
+
+  <div id="barra-edicao" hidden>
+    <span>Arraste para mover. Toque para editar.</span>
+    <button id="ed-novo" class="btn-texto">+ Botão</button>
+    <button id="ed-pronto" class="btn-texto forte">Pronto</button>
+  </div>
+
+  <section id="config" class="painel" hidden>
+    <div class="linha"><b>Configurações</b><button id="cf-fechar" class="x">✕</button></div>
+    <label id="cf-servidor-linha">Endereço do PC
+      <input id="cf-servidor" type="text" placeholder="https://seu-pc.xxxx.ts.net" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </label>
+    <label>Transparência dos botões <input id="cf-opacidade" type="range" min="0.15" max="1" step="0.05"></label>
+    <label>Sensibilidade da câmera <input id="cf-sens" type="range" min="0.5" max="6" step="0.25"></label>
+    <div class="linha">
+      <button id="cf-exportar" class="btn-texto">Copiar layout</button>
+      <button id="cf-importar" class="btn-texto">Colar layout</button>
+      <button id="cf-reset" class="btn-texto perigo">Layout padrão</button>
+    </div>
+    <p id="cf-info" class="miudo"></p>
+    <button id="cf-salvar" class="btn-texto forte">Salvar e conectar</button>
+  </section>
+
+  <section id="digitar" class="painel" hidden>
+    <div class="linha"><b>Digitar no PC</b><button id="dg-fechar" class="x">✕</button></div>
+    <input id="dg-texto" type="text" autocomplete="off" autocapitalize="off" placeholder="texto ou número">
+    <div class="linha">
+      <label class="check"><input id="dg-enter" type="checkbox" checked> apertar Enter no fim</label>
+      <button id="dg-enviar" class="btn-texto forte">Enviar</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
