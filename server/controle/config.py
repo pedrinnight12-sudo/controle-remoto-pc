@@ -1,4 +1,4 @@
-"""Configuração do PC em %APPDATA%\ControleRemotoPC\config.json."""
+"""Configuração do PC em %APPDATA%/ControleRemotoPC/config.json."""
 import json
 import os
 from pathlib import Path
