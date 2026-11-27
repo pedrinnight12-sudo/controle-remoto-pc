@@ -1,0 +1,12 @@
+.superpowers/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+build/
+ios/
+android/
+*.h264
+server/vendor/
+*.spec.bak
