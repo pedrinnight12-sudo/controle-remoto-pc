@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.controleremoto.pc",
+  "appName": "Controle PC",
+  "webDir": "web",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b0d10"
+  }
+}

@@ -5,8 +5,13 @@ __pycache__/
 node_modules/
 dist/
 build/
-ios/
 android/
 *.h264
 server/vendor/
 *.spec.bak
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/DerivedData/
+ios/App/build/
+server/*.spec
