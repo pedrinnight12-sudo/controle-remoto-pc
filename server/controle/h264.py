@@ -31,7 +31,8 @@ class AnnexBSplitter:
             if tipo == 9:
                 if inicio_quadro is not None:
                     au = bytes(self.buf[inicio_quadro:ini])
-                    quadros.append((au, _tem_idr(au)))
+                    if _tem_vcl(au):
+                        quadros.append((au, _tem_idr(au)))
                 inicio_quadro = ini
                 corte = ini
         if inicio_quadro is not None:
@@ -39,13 +40,19 @@ class AnnexBSplitter:
         return quadros
 
 
-def _tem_idr(au: bytes) -> bool:
+def _tipos(au: bytes):
     pos = au.find(_SC)
     while pos != -1 and pos + 3 < len(au):
-        if au[pos + 3] & 0x1F == 5:
-            return True
+        yield au[pos + 3] & 0x1F
         pos = au.find(_SC, pos + 3)
-    return False
+
+
+def _tem_idr(au: bytes) -> bool:
+    return 5 in set(_tipos(au))
+
+
+def _tem_vcl(au: bytes) -> bool:
+    return bool({1, 5} & set(_tipos(au)))
 
 
 def codec_string(sps: bytes) -> str:

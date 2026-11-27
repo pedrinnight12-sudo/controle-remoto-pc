@@ -46,3 +46,9 @@ def test_fila_cheia_espera_proxima_chave():
     assert q.drain() == []
     q.push(b"k2", True); q.push(b"d4", False)
     assert q.drain() == [(b"k2", True), (b"d4", False)]
+
+
+def test_aud_duplicado_nao_vira_quadro_vazio():
+    s = AnnexBSplitter()
+    out = s.feed(AUD + AUD + SPS + PPS + IDR + AUD)
+    assert out == [(AUD + SPS + PPS + IDR, True)]
