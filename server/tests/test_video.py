@@ -55,3 +55,13 @@ def test_amf_forca_quadro_chave_a_cada_2s():
 def test_jpeg_leve():
     a = ffmpeg_args("alta", RECT, "h264_amf", jpeg=True)
     assert "scale=-2:360" in _v(a, "-vf") and _v(a, "-q:v") == "12"
+
+
+def test_ffmpeg_ao_lado_do_exe(tmp_path, monkeypatch):
+    import sys
+    from controle import video
+    exe = tmp_path / "ControleRemotoPC.exe"; exe.write_bytes(b"")
+    (tmp_path / "ffmpeg.exe").write_bytes(b"")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe))
+    assert video.ffmpeg_path() == str(tmp_path / "ffmpeg.exe")

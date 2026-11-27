@@ -20,8 +20,12 @@ JPEG_FPS = 2
 
 
 def ffmpeg_path() -> str:
+    candidatos = []
+    if getattr(sys, "frozen", False):
+        candidatos.append(Path(sys.executable).parent / "ffmpeg.exe")
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
-    for c in (base / "ffmpeg.exe", base / "vendor" / "ffmpeg.exe"):
+    candidatos += [base / "ffmpeg.exe", base / "vendor" / "ffmpeg.exe"]
+    for c in candidatos:
         if c.exists():
             return str(c)
     return shutil.which("ffmpeg") or "ffmpeg"
