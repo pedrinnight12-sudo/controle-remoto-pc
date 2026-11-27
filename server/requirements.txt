@@ -1,0 +1,7 @@
+aiohttp
+pystray
+pillow
+psutil
+pyinstaller
+pytest
+pytest-aiohttp
