@@ -7,8 +7,18 @@ MIN_LADO = 200
 
 
 def rotular(lista: list[dict]) -> list[dict]:
-    ordenada = sorted(lista, key=lambda j: (j["rect"][0], j["rect"][1], j["id"]))
+    ordenada = sorted(lista, key=lambda j: (j.get("minimizado", False), j["rect"][0], j["rect"][1], j["id"]))
     return [{**j, "label": f"Roblox {i + 1}"} for i, j in enumerate(ordenada)]
+
+
+def _recortar(rect, desktop):
+    if not desktop:
+        return rect
+    l, t, w, h = rect
+    dl, dt, dw, dh = desktop
+    nl, nt = max(l, dl), max(t, dt)
+    nr, nb = min(l + w, dl + dw), min(t + h, dt + dh)
+    return (nl, nt, max(0, nr - nl), max(0, nb - nt))
 
 
 def _valida(rect) -> bool:
@@ -21,14 +31,16 @@ def _par(rect):
     return (l, t, w - (w % 2), h - (h % 2))
 
 
-def area_captura(sel_id, lista: list[dict], principal) -> tuple:
+def area_captura(sel_id, lista: list[dict], principal, desktop=None) -> tuple:
     alvo = None
     if sel_id is not None:
         alvo = next((j for j in lista if j["id"] == sel_id), None)
     elif lista:
         alvo = lista[0]
-    if alvo and _valida(alvo["rect"]):
-        return _par(alvo["rect"])
+    if alvo and not alvo.get("minimizado"):
+        rect = _recortar(alvo["rect"], desktop)
+        if _valida(rect):
+            return _par(rect)
     return _par(principal)
 
 
@@ -86,6 +98,9 @@ def listar_roblox() -> list[dict]:
         if nome is None:
             nome = cache[pid.value] = _nome_processo(pid.value)
         if nome == PROCESSO:
+            if _u32.IsIconic(hwnd):
+                achadas.append({"id": int(hwnd), "pid": pid.value, "rect": (0, 0, 0, 0), "minimizado": True})
+                return True
             rect = _rect_cliente(hwnd)
             if rect and rect[2] > 0 and rect[3] > 0:
                 achadas.append({"id": int(hwnd), "pid": pid.value, "rect": rect})
@@ -99,7 +114,13 @@ def monitor_principal() -> tuple:
     return (0, 0, _u32.GetSystemMetrics(0), _u32.GetSystemMetrics(1))
 
 
+def desktop_virtual() -> tuple:
+    g = _u32.GetSystemMetrics
+    return (g(76), g(77), g(78), g(79))
+
+
 def trazer_frente(hwnd: int) -> None:
+    """Traz a janela pra frente. Usa um toque de Alt (o Windows exige uma tecla para trocar o foco)."""
     if _u32.GetForegroundWindow() == hwnd:
         return
     if _u32.IsIconic(hwnd):

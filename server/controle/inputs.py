@@ -68,7 +68,7 @@ class InputState:
 class PingWatch:
     """Sem ping por `timeout` segundos -> solta tudo (personagem não anda sozinho)."""
 
-    def __init__(self, state: InputState, timeout: float = 3.0, clock=time.monotonic):
+    def __init__(self, state: InputState, timeout: float = 2.5, clock=time.monotonic):
         self.state, self.timeout, self.clock = state, timeout, clock
         self.ultimo = clock()
 

@@ -141,3 +141,72 @@ async def test_desligar_com_cliente_solta_tudo(aiohttp_client, estado):
     assert estado.inputs.pressed == set()
     m = await ws.receive()
     assert m.type == WSMsgType.CLOSE and m.data == 4003
+
+
+async def test_dns_rebinding_host_estranho_recusado(aiohttp_client, estado):
+    c = await aiohttp_client(criar_app(estado, WEB))
+    r = await c.get("/ws", headers={"Origin": "http://malvado.com:8765", "Host": "malvado.com:8765",
+                                    "Upgrade": "websocket", "Connection": "Upgrade",
+                                    "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="})
+    assert r.status == 403
+
+
+async def test_host_ts_net_aceito(aiohttp_client, estado):
+    c = await aiohttp_client(criar_app(estado, WEB))
+    ws = await c.ws_connect("/ws", headers={"Origin": "https://pc.exemplo.ts.net", "Host": "pc.exemplo.ts.net"})
+    await _hello(ws)
+    await ws.close()
+
+
+async def test_localhost_puro_nao_e_origem_do_app(aiohttp_client, estado):
+    c = await aiohttp_client(criar_app(estado, WEB))
+    r = await c.get("/ws", headers={"Origin": "http://localhost", "Upgrade": "websocket", "Connection": "Upgrade",
+                                    "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="})
+    assert r.status == 403
+
+
+async def test_controle_de_fluxo_so_3_quadros_sem_ack(aiohttp_client, estado):
+    c = await aiohttp_client(criar_app(estado, WEB))
+    ws = await c.ws_connect("/ws", headers=ORIG)
+    await _hello(ws)
+    await ws.send_json({"t": "video", "on": True, "jpeg": False})
+    await ws.receive_json()  # config
+    s = estado.sessao
+    for i in range(4):
+        s._quadro(2, b"D%d" % i)
+    await asyncio.sleep(0.05)
+    recebidos = []
+    try:
+        while True:
+            m = await ws.receive(timeout=0.2)
+            if m.type == WSMsgType.BINARY:
+                recebidos.append(m.data)
+    except asyncio.TimeoutError:
+        pass
+    assert len(recebidos) == 3  # KEY + 2 deltas, depois espera ack
+    await ws.send_json({"t": "ack"})
+    m = await ws.receive(timeout=1)
+    assert m.type == WSMsgType.BINARY
+    await ws.close()
+
+
+async def test_avisa_soltou_quando_ping_some(aiohttp_client, estado):
+    c = await aiohttp_client(criar_app(estado, WEB))
+    ws = await c.ws_connect("/ws", headers=ORIG)
+    await _hello(ws)
+    await ws.send_json({"t": "key", "code": "KeyW", "down": True})
+    await asyncio.sleep(0.05)
+    estado.sessao.watch.ultimo -= 10
+    m = await ws.receive_json(timeout=2)
+    assert m == {"t": "soltou"}
+    assert estado.inputs.pressed == set()
+    await ws.close()
+
+
+async def test_ping_responde_pong(aiohttp_client, estado):
+    c = await aiohttp_client(criar_app(estado, WEB))
+    ws = await c.ws_connect("/ws", headers=ORIG)
+    await _hello(ws)
+    await ws.send_json({"t": "ping"})
+    assert (await ws.receive_json(timeout=1)) == {"t": "pong"}
+    await ws.close()

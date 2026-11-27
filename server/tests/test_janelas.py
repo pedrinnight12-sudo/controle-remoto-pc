@@ -22,3 +22,18 @@ def test_sem_selecao_usa_primeira_janela():
 def test_janela_minimizada_cai_no_principal():
     lista = rotular([_j(1, -32000, -32000, 160, 28)])
     assert area_captura(1, lista, PRINC) == PRINC
+
+
+DESK = (0, 0, 3840, 1080)
+
+def test_janela_parcialmente_fora_e_recortada():
+    lista = rotular([_j(1, 3500, 100, 800, 600)])
+    assert area_captura(1, lista, PRINC, DESK) == (3500, 100, 340, 600)
+
+def test_janela_quase_toda_fora_cai_no_principal():
+    lista = rotular([_j(1, 3800, 100, 800, 600)])
+    assert area_captura(1, lista, PRINC, DESK) == PRINC
+
+def test_minimizada_marcada_cai_no_principal():
+    lista = rotular([{"id": 1, "pid": 1, "rect": (0, 0, 800, 600), "minimizado": True}])
+    assert area_captura(1, lista, PRINC, DESK) == PRINC

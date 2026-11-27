@@ -13,21 +13,26 @@ from .janelas import area_captura
 from .video import PRESETS
 
 log = logging.getLogger(__name__)
-ORIGENS_APP = {"capacitor://localhost", "http://localhost", "https://localhost", "ionic://localhost"}
+ORIGENS_APP = {"capacitor://localhost", "ionic://localhost"}
+HOSTS_LOCAIS = {"127.0.0.1", "localhost"}
+JANELA_ENVIO = 3  # quadros enviados sem confirmação do celular
 
 
 class Estado:
-    def __init__(self, cfg, inputs, listar_janelas, principal, trazer_frente, video_factory):
+    def __init__(self, cfg, inputs, listar_janelas, principal, trazer_frente, video_factory,
+                 desktop=lambda: None):
         self.cfg = cfg
         self.inputs = inputs
         self.listar_janelas = listar_janelas
         self.principal = principal
         self.trazer_frente = trazer_frente
         self.video_factory = video_factory
+        self.desktop = desktop
         self.ligado = True
         self.sessao = None
         self.alertas: list[str] = []
         self.ao_mudar_qualidade = None
+        self._fechando: set = set()
 
     async def desligar(self):
         self.ligado = False
@@ -44,15 +49,25 @@ class Estado:
             await self.sessao.enviar({"t": "alerta", "texto": texto})
 
 
+def _host_ok(host: str) -> bool:
+    nome = host.lower().rsplit(":", 1)[0] if host.count(":") == 1 else host.lower()
+    return nome in HOSTS_LOCAIS or nome.endswith(".ts.net")
+
+
 def _origem_ok(req: web.Request) -> bool:
+    """Bloqueia sites estranhos (inclusive DNS rebinding): o Host tem que ser o próprio PC
+    ou o endereço .ts.net, e a origem tem que ser o app ou esse mesmo endereço."""
+    if not _host_ok(req.host):
+        return False
     origem = req.headers.get("Origin", "")
     if not origem:
         return False
     if origem in ORIGENS_APP:
         return True
-    host_origem = urlsplit(origem).netloc.lower()
-    hosts = {req.host.lower(), req.headers.get("X-Forwarded-Host", "").lower()}
-    return host_origem in hosts - {""}
+    partes = urlsplit(origem)
+    if (partes.hostname or "").endswith(".ts.net") and partes.scheme == "https":
+        return True
+    return partes.netloc.lower() == req.host.lower()
 
 
 class Sessao:
@@ -65,7 +80,8 @@ class Sessao:
         self.sel = None
         self.janelas = []
         self.area = None
-        self.watch = PingWatch(estado.inputs, timeout=3)
+        self.watch = PingWatch(estado.inputs)
+        self.em_voo = 0
         self.tarefas: list[asyncio.Task] = []
 
     # ---- envio ----
@@ -84,10 +100,14 @@ class Sessao:
         asyncio.get_running_loop().create_task(self.enviar({"t": "config", **cfg}))
 
     async def _remetente(self):
+        """Só manda quadro novo quando o celular confirma os anteriores (ack).
+        Se a rede estiver lenta, a fila enche e descarta até o próximo quadro-chave."""
         while not self.ws.closed:
             await self.tem_quadro.wait()
             self.tem_quadro.clear()
-            for q, _ in self.fila.drain():
+            while self.em_voo < JANELA_ENVIO and len(self.fila):
+                q, _ = self.fila.itens.pop(0)
+                self.em_voo += 1
                 try:
                     await self.ws.send_bytes(q)
                 except ConnectionError:
@@ -102,7 +122,7 @@ class Sessao:
         self.janelas = self.e.listar_janelas()
         if self.sel is not None and not any(j["id"] == self.sel for j in self.janelas):
             self.sel = None
-        nova = area_captura(self.sel, self.janelas, self.e.principal())
+        nova = area_captura(self.sel, self.janelas, self.e.principal(), self.e.desktop())
         mudou = nova != self.area
         self.area = nova
         return mudou
@@ -124,18 +144,24 @@ class Sessao:
         if self.video:
             await self.video.start(self.e.cfg.get("qualidade", "economia"), self.area, self.jpeg)
 
-    async def _relogio(self):
-        n = 0
+    async def _vigia_teclas(self):
+        """Laço curto, sem esperar rede: se o celular sumir, solta tudo."""
         while not self.ws.closed:
-            await asyncio.sleep(1)
-            self.watch.check()
-            n += 1
-            if n % 3 == 0:
+            await asyncio.sleep(0.5)
+            if self.watch.check():
+                asyncio.get_running_loop().create_task(self.enviar({"t": "soltou"}))
+
+    async def _relogio(self):
+        while not self.ws.closed:
+            await asyncio.sleep(3)
+            try:
                 antes = self._publico()
                 if self._atualizar_janelas():
                     await self._reiniciar_video()
                 if self._publico() != antes:
                     await self.enviar({"t": "janelas", "janelas": self._publico(), "sel": self.sel})
+            except Exception:
+                log.exception("relogio")
 
     # ---- comandos ----
     async def tratar(self, m: dict):
@@ -143,6 +169,11 @@ class Sessao:
         i = self.e.inputs
         self.watch.ping()
         if t == "ping":
+            await self.enviar({"t": "pong"})
+            return
+        if t == "ack":
+            self.em_voo = max(0, self.em_voo - 1)
+            self.tem_quadro.set()
             return
         if t == "video":
             if m.get("on"):
@@ -196,7 +227,8 @@ class Sessao:
         await self.enviar({"t": "hello", "janelas": self._publico(), "sel": self.sel,
                            "qualidade": self.e.cfg.get("qualidade", "economia"),
                            "ligado": self.e.ligado, "alertas": self.e.alertas})
-        self.tarefas = [asyncio.create_task(self._remetente()), asyncio.create_task(self._relogio())]
+        self.tarefas = [asyncio.create_task(self._remetente()), asyncio.create_task(self._relogio()),
+                        asyncio.create_task(self._vigia_teclas())]
         try:
             async for msg in self.ws:
                 if msg.type == WSMsgType.TEXT:
@@ -222,8 +254,15 @@ class Sessao:
             self.video = None
 
     async def encerrar(self, code, motivo):
-        await self.ws.close(code=code, message=motivo.encode())
+        """Solta tudo e para o vídeo na hora; fecha o socket velho sem travar quem chegou."""
         await self.limpar()
+
+        async def fechar():
+            try:
+                await asyncio.wait_for(self.ws.close(code=code, message=motivo.encode()), 1.5)
+            except Exception:
+                pass
+        self.e._fechando.add(asyncio.get_running_loop().create_task(fechar()))
 
 
 def criar_app(estado: Estado, web_dir) -> web.Application:
@@ -232,7 +271,7 @@ def criar_app(estado: Estado, web_dir) -> web.Application:
     async def ws_handler(req: web.Request):
         if not _origem_ok(req):
             return web.Response(status=403, text="origem nao permitida")
-        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1 << 16)
+        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1 << 16, timeout=1.5)
         await ws.prepare(req)
         if not estado.ligado:
             await ws.close(code=4003, message=b"desligado no PC")

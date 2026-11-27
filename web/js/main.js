@@ -65,7 +65,11 @@ function aoEstado(st) {
 video.aoPrimeiroQuadro = () => { $("vazio").hidden = true; };
 
 function aoMensagem(m) {
-  if (m.t === "hello") {
+  if (m.t === "soltou") {
+    controles.esquecerApertos();
+    toast("O sinal caiu e o PC soltou as teclas. Aperte de novo o que estava segurando.", 4000);
+  } else if (m.t === "hello") {
+    controles.esquecerApertos();
     preencherJanelas(m.janelas, m.sel);
     $("sel-qualidade").value = m.qualidade;
     (m.alertas || []).slice(-1).forEach((a) => toast(a));

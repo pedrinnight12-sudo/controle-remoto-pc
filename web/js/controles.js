@@ -23,6 +23,7 @@ export class Controles {
     this.editando = false;
     this.selecionado = null;
     this.segurados = new Set();
+    this.apertados = new Map(); // id -> ação, botões "apertar" com o dedo em cima
     this.joyTeclas = new Set();
   }
 
@@ -147,13 +148,15 @@ export class Controles {
         this._acao(b.acao, on);
       } else {
         el.classList.add("on");
+        this.apertados.set(b.id, b.acao);
         this._acao(b.acao, true);
         navigator.vibrate?.(12);
       }
     });
     const soltar = () => {
-      if (this.editando || b.modo === "segurar" || !el.classList.contains("on")) return;
+      if (this.editando || b.modo === "segurar" || !this.apertados.has(b.id)) return;
       el.classList.remove("on");
+      this.apertados.delete(b.id);
       this._acao(b.acao, false);
     };
     el.addEventListener("pointerup", soltar);
@@ -163,12 +166,22 @@ export class Controles {
 
   soltarTudo() {
     this._teclasJoy(new Set());
+    for (const acao of this.apertados.values()) this._acao(acao, false);
+    this.apertados.clear();
     if (!this.layout) return;
     for (const id of this.segurados) {
       const b = this.layout.botoes.find((x) => x.id === id);
       if (b) this._acao(b.acao, false);
     }
     this.segurados.clear();
+  }
+
+  // O PC soltou tudo sozinho (sinal caiu): só limpa o visual, sem mandar nada.
+  esquecerApertos() {
+    this.segurados.clear();
+    this.apertados.clear();
+    this.joyTeclas = new Set();
+    for (const el of this.raiz.children) el.classList.remove("on", "segurado");
   }
 
   setEditando(on) {

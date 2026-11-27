@@ -37,7 +37,7 @@ def ffmpeg_args(preset: str, rect, encoder: str, jpeg: bool = False) -> list[str
     altura = min(p["altura"], h)
     altura -= altura % 2
     fps = JPEG_FPS if jpeg else p["fps"]
-    a = ["-hide_banner", "-loglevel", "error", "-f", "gdigrab", "-framerate", str(fps),
+    a = ["-hide_banner", "-nostdin", "-loglevel", "error", "-f", "gdigrab", "-framerate", str(fps),
          "-offset_x", str(l), "-offset_y", str(t), "-video_size", f"{w}x{h}",
          "-draw_mouse", "1", "-i", "desktop"]
     if jpeg:
@@ -53,6 +53,11 @@ def ffmpeg_args(preset: str, rect, encoder: str, jpeg: bool = False) -> list[str
               "-tune", "zerolatency", "-profile:v", "baseline", "-b:v", br, "-maxrate", br,
               "-bufsize", br]
     return a + ["-bf", "0", "-g", g, "-force_key_frames", "expr:gte(t,n_forced*2)", "-bsf:v", "h264_metadata=aud=insert", "-f", "h264", "-"]
+
+
+def falha_de_encoder(stderr: str) -> bool:
+    s = stderr.lower()
+    return "amf" in s or "encoder" in s
 
 
 class JpegSplitter:
@@ -86,12 +91,18 @@ class VideoSource:
         self.proc = None
         self.task = None
         self.encoder_idx = 0
+        self.lock = asyncio.Lock()
 
     async def start(self, preset: str, rect, jpeg: bool = False) -> None:
-        await self.stop()
-        self.task = asyncio.create_task(self._rodar(preset, rect, jpeg))
+        async with self.lock:
+            await self._parar()
+            self.task = asyncio.create_task(self._rodar(preset, rect, jpeg))
 
     async def stop(self) -> None:
+        async with self.lock:
+            await self._parar()
+
+    async def _parar(self) -> None:
         if self.task:
             self.task.cancel()
             try:
@@ -114,15 +125,15 @@ class VideoSource:
         while True:
             enc = self.ENCODERS[self.encoder_idx]
             args = [ffmpeg_path()] + ffmpeg_args(preset, rect, enc, jpeg)
-            inicio = time.monotonic()
             self.proc = await asyncio.create_subprocess_exec(
-                *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                *args, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
                 creationflags=0x08000000 if os.name == "nt" else 0)
             recebeu = await self._ler(jpeg, rect, preset)
             err = (await self.proc.stderr.read()).decode(errors="replace")[-500:]
             await self.proc.wait()
             log.warning("ffmpeg saiu (%s, %s): %s", enc, self.proc.returncode, err.strip())
-            if not jpeg and not recebeu and time.monotonic() - inicio < 5 \
+            if not jpeg and not recebeu and falha_de_encoder(err) \
                     and self.encoder_idx + 1 < len(self.ENCODERS):
                 self.encoder_idx += 1
                 log.warning("trocando encoder para %s", self.ENCODERS[self.encoder_idx])

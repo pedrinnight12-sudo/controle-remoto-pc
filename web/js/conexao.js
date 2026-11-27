@@ -8,6 +8,8 @@ export function urlDoServidor(salvo, local = window.location) {
   return base.replace(/^http/i, "ws") + "/ws";
 }
 
+const SILENCIO_MS = 4000;
+
 export class Conexao {
   constructor({ url, aoMensagem, aoBinario, aoEstado }) {
     this.url = url;
@@ -32,13 +34,22 @@ export class Conexao {
     this.ws = ws;
     ws.onopen = () => {
       this.espera = 1000;
+      this.ultimo = Date.now();
       this.aoEstado("ok");
-      this.ping = setInterval(() => this.enviar({ t: "ping" }), 1000);
+      this.ping = setInterval(() => {
+        // celular sem sinal às vezes deixa o socket "aberto" e mudo: derruba e refaz
+        if (Date.now() - this.ultimo > SILENCIO_MS) { this._caiu(ws); return; }
+        this.enviar({ t: "ping" });
+      }, 1000);
     };
     ws.onmessage = (ev) => {
+      this.ultimo = Date.now();
       if (typeof ev.data === "string") {
         try { this.aoMensagem(JSON.parse(ev.data)); } catch {}
-      } else this.aoBinario(ev.data);
+      } else {
+        this.enviar({ t: "ack" });
+        this.aoBinario(ev.data);
+      }
     };
     ws.onclose = (ev) => {
       clearInterval(this.ping);
@@ -49,6 +60,14 @@ export class Conexao {
       this.aoEstado("caiu");
       this._agendar();
     };
+  }
+
+  _caiu(ws) {
+    clearInterval(this.ping);
+    if (this.ws === ws) this.ws = null;
+    try { ws.close(); } catch {}
+    this.aoEstado("caiu");
+    this._agendar();
   }
 
   _agendar(ms) {

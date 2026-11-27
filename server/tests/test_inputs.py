@@ -72,3 +72,12 @@ def test_watchdog_release_on_timeout():
     t[0] = 2.9; assert w.check() is False; assert "KeyW" in s.pressed
     t[0] = 3.1; assert w.check() is True
     assert s.pressed == set()
+
+
+def test_soltar_em_ate_3s():
+    b = Falso(); s = InputState(b)
+    t = [0.0]
+    w = PingWatch(s, clock=lambda: t[0])
+    s.key("KeyW", True); w.ping()
+    t[0] = 2.6
+    assert w.check() is True  # com tique de 0,5 s, solta antes de 3 s

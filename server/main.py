@@ -44,7 +44,7 @@ class App:
             cfg=self.cfg, inputs=InputState(WinBackend()),
             listar_janelas=janelas.listar_roblox, principal=janelas.monitor_principal,
             trazer_frente=janelas.trazer_frente,
-            video_factory=lambda f, c: VideoSource(f, c))
+            video_factory=lambda f, c: VideoSource(f, c), desktop=janelas.desktop_virtual)
         self.estado.ao_mudar_qualidade = self._salvar_qualidade
         self.bandeja: Bandeja | None = None
         self.limitador = alertas.Limitador(600)
@@ -72,7 +72,8 @@ class App:
                 lista = janelas.listar_roblox()
                 self._checar_elevado(lista)
                 if self.cfg.get("vigia", True):
-                    amostras = {j["id"]: (f'{j["label"]} (PID {j["pid"]})', miniatura(j["rect"]))
+                    amostras = {j["id"]: (f'{j["label"]} (PID {j["pid"]})',
+                                        None if j.get("minimizado") else miniatura(j["rect"]))
                                 for j in lista}
                     eventos = self.vigia.amostra(time.monotonic(), amostras)
                     sair = self.limitador.oferecer(time.monotonic(), eventos)
@@ -113,8 +114,8 @@ class App:
         porta = int(self.cfg.get("porta", 8765))
         await web.TCPSite(runner, "127.0.0.1", porta).start()
         log.info("servidor em http://127.0.0.1:%s", porta)
-        asyncio.create_task(self._laco_vigia())
-        asyncio.create_task(self._laco_healthchecks())
+        self.tarefas = [asyncio.create_task(self._laco_vigia()),
+                        asyncio.create_task(self._laco_healthchecks())]
 
     def _thread_loop(self):
         asyncio.set_event_loop(self.loop)
@@ -152,9 +153,11 @@ class App:
         self._rodar(f())
 
     def sair(self):
-        self._rodar(self.estado.desligar())
+        try:
+            self._rodar(self.estado.desligar()).result(timeout=3)
+        except Exception:
+            log.exception("sair")
         sistema.manter_acordado(False)
-        time.sleep(0.3)
 
     def main(self):
         sistema.manter_acordado(True)

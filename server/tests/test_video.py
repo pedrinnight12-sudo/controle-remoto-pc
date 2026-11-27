@@ -65,3 +65,30 @@ def test_ffmpeg_ao_lado_do_exe(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(exe))
     assert video.ffmpeg_path() == str(tmp_path / "ffmpeg.exe")
+
+
+def test_so_troca_encoder_quando_erro_e_do_encoder():
+    from controle.video import falha_de_encoder
+    assert falha_de_encoder("[h264_amf @ 0x1] AMF failed to initialise") is True
+    assert falha_de_encoder("Error while opening encoder for output stream") is True
+    assert falha_de_encoder("[gdigrab @ 0x1] Capture area out of screen") is False
+
+
+async def test_start_concorrente_nao_vaza_ffmpeg(monkeypatch):
+    import asyncio
+    from controle.video import VideoSource
+    vivos = []
+    async def falso(self, preset, rect, jpeg):
+        vivos.append(1)
+        try:
+            await asyncio.sleep(100)
+        finally:
+            vivos.pop()
+    monkeypatch.setattr(VideoSource, "_rodar", falso)
+    v = VideoSource(lambda *a: None, lambda *a: None)
+    await asyncio.gather(v.start("economia", (0, 0, 10, 10)), v.start("normal", (0, 0, 10, 10)))
+    await asyncio.sleep(0.05)
+    assert len(vivos) == 1
+    await v.stop()
+    await asyncio.sleep(0.01)
+    assert vivos == []

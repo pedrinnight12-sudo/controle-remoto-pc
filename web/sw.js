@@ -11,8 +11,10 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || u.pathname.endsWith("/ws")) return;
   // rede primeiro (pega versão nova), cache se o PC não responder
   e.respondWith(fetch(e.request).then((r) => {
-    const copia = r.clone();
-    caches.open(CACHE).then((c) => c.put(e.request, copia));
+    if (r.ok) {
+      const copia = r.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copia));
+    }
     return r;
   }).catch(() => caches.match(e.request)));
 });
