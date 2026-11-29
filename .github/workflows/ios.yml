@@ -42,6 +42,10 @@ jobs:
           test -d "$APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
+          echo "== conteudo do App.app =="
+          du -sh "$APP"
+          ls -la "$APP" "$APP/Frameworks" 2>/dev/null || echo "(sem pasta Frameworks)"
+          otool -L "$APP/App" | head -20
           zip -qry ControleRemoto.ipa Payload
           ls -lh ControleRemoto.ipa
 
