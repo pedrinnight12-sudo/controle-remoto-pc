@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test web/tests/",
+    "test": "node --test \"web/tests/*.test.mjs\"",
     "privacidade": "node scripts/checar-privacidade.mjs"
   },
   "dependencies": {
