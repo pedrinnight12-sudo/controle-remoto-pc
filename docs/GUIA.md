@@ -74,7 +74,8 @@ Deixe o Tailscale **ligado** no celular quando for usar o controle (no Wi-Fi ou 
    git push -u origin main
    ```
 3. **Rodar o workflow:** no GitHub, aba **Actions** → **App iPhone (.ipa)** → **Run workflow** → **Run workflow**. Leva uns 5 a 10 minutos.
-4. **Baixar:** clique na execução que terminou (✅) → lá embaixo, em **Artifacts**, baixe **ControleRemoto-ipa** (vem um .zip).
+4. **Baixar (mais fácil):** no iPhone, abra pelo Safari `https://github.com/SEU-USUARIO/controle-remoto-pc/releases/download/ipa-latest/ControleRemoto.ipa`. Vem o `.ipa` direto, sem zip e sem login (fica em Arquivos → Downloads).
+   **Ou** clique na execução que terminou (✅) → lá embaixo, em **Artifacts**, baixe **ControleRemoto-ipa** (vem um .zip).
    Abra o zip e pegue o `ControleRemoto.ipa`.
 5. **Instalar no GBox:** passe o `.ipa` pro iPhone (AirDrop não dá sem Mac, então use iCloud Drive, Google Drive, Telegram ou o
    próprio navegador do iPhone baixando do GitHub). No GBox: **importar/adicionar app** → escolher o `.ipa` → **assinar e instalar**.
