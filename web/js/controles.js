@@ -36,7 +36,7 @@ export class Controles {
     this.raiz.innerHTML = "";
     this.raiz.style.setProperty("--op", layout.opacidade);
     document.documentElement.style.setProperty("--op", layout.opacidade);
-    // o analógico agora é flutuante (modo jogo), desenhado pelo main.js
+    this._joystick(layout.joystick);
     for (const b of layout.botoes) this._botao(b);
     this.raiz.classList.toggle("editando", this.editando);
   }
@@ -78,7 +78,7 @@ export class Controles {
   selecionar(id) {
     this.selecionado = id;
     for (const el of this.raiz.children) el.classList.toggle("selecionado", el.dataset.id === id);
-    this.aoSelecionar(this.layout.botoes.find((b) => b.id === id));
+    this.aoSelecionar(id === "__joy" ? this.layout.joystick : this.layout.botoes.find((b) => b.id === id));
   }
 
   _joystick(item) {
@@ -87,13 +87,13 @@ export class Controles {
     el.dataset.id = "__joy";
     el.innerHTML = '<div class="pino"></div>';
     this._posicionar(el, item);
-    this._arrastavel(el, item, null);
+    this._arrastavel(el, item, "__joy");
     const pino = el.firstChild;
     let ativo = null;
     const mover = (e) => {
-      const r = el.getBoundingClientRect();
-      const raio = r.width / 2;
-      let dx = (e.clientX - (r.left + raio)) / raio, dy = (e.clientY - (r.top + raio)) / raio;
+      const t = tamanhoLogico(), p = logico(e.clientX, e.clientY);
+      const raio = (this._lado() * item.tam) / 2;
+      let dx = (p.x - item.x * t.w) / raio, dy = (p.y - item.y * t.h) / raio;
       const m = Math.hypot(dx, dy);
       if (m > 1) { dx /= m; dy /= m; }
       pino.style.transform = `translate(${dx * raio * 0.6}px, ${dy * raio * 0.6}px)`;

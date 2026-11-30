@@ -28,6 +28,7 @@ const S = {
   zoomTravado: false,
   vista: { zoom: 1, panX: 0, panY: 0 },
   sens: parseFloat(pref("sens", "2")),
+  esticar: pref("esticar", "1") === "1",
   jpeg: !temWebCodecs(),
   conectado: false,
   layout: carregarLayout(store),
@@ -180,7 +181,7 @@ const dedos = new Map();
 let gesto = null; // {tipo:'um'|'dois', ...}
 
 function pontoPc(x, y) {
-  return toqueParaPc(x, y, S.vista, palcoRect(), video.largura || 16, video.altura || 9);
+  return toqueParaPc(x, y, S.vista, palcoRect(), video.largura || 16, video.altura || 9, S.esticar);
 }
 
 function mira(x, y) {
@@ -234,16 +235,17 @@ palco.addEventListener("pointermove", (e) => {
     if (!gesto.decisao) {
       const c = classificarDoisDedos(gesto.a0, gesto.b0, a, b);
       if (!c) return;
-      gesto.decisao = c === "arrastar" && !S.zoomTravado ? "camera" : "zoom";
-      if (gesto.decisao === "camera") con.enviar({ t: "mouse_btn", button: "right", down: true });
+      gesto.decisao = c === "arrastar" && !S.zoomTravado ? "rolar" : "zoom";
+      if (gesto.decisao === "rolar") {
+        const p = pontoPc(meio(gesto.a0, gesto.b0).x, meio(gesto.a0, gesto.b0).y);
+        if (p) con.enviar({ t: "mouse_abs", ...p });
+        gesto.refY = meio(a, b).y;
+      }
     }
     const m = meio(a, b);
-    if (gesto.decisao === "camera") {
-      const dx = (m.x - gesto.ult.x) * S.sens, dy = (m.y - gesto.ult.y) * S.sens;
-      if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) {
-        con.enviar({ t: "mouse_rel", dx: Math.round(dx), dy: Math.round(dy) });
-        gesto.ult = m;
-      }
+    if (gesto.decisao === "rolar") {
+      const passos = Math.trunc((m.y - gesto.refY) / 25); // dedos sobem → rola pra baixo
+      if (passos) { con.enviar({ t: "wheel", n: passos }); gesto.refY += passos * 25; }
     } else {
       // zoom ancorado no meio dos dedos + arrastar a imagem
       const r = palcoRect();
@@ -290,7 +292,6 @@ function fimDedo(e) {
     }
     gesto = null;
   } else if (gesto.tipo === "dois" && dedos.size < 2) {
-    if (gesto.decisao === "camera") con.enviar({ t: "mouse_btn", button: "right", down: false });
     gesto = dedos.size ? { tipo: "nada" } : null;
   } else if (!dedos.size) gesto = null;
 }
@@ -302,6 +303,7 @@ document.addEventListener("contextmenu", (e) => e.preventDefault());
 // ---------------- modo jogo (igual Roblox no celular) ----------------
 const jogo = new GestosJogo({
   largura: () => tamanhoLogico().w,
+  flutuante: () => false, // analógico fixo (desenhado pelos controles)
   altura: () => tamanhoLogico().h,
   enviar: (m) => con?.enviar(m),
   pontoPc: (x, y) => pontoPc(x, y),
@@ -325,6 +327,7 @@ controles.render(S.layout);
 aplicarModo();
 window.addEventListener("resize", () => { aplicarGiro(); controles.render(S.layout); aplicarVista(S.vista); });
 aplicarGiro();
+canvas.classList.toggle("esticar", S.esticar);
 
 // ---------------- edição ----------------
 const edAcao = $("ed-acao");
@@ -354,6 +357,9 @@ $("ed-novo").onclick = () => {
 function abrirEditor(b) {
   emEdicao = b;
   if (!b) return;
+  const ehJoy = b === S.layout.joystick;
+  for (const id of ["ed-rotulo", "ed-acao", "ed-modo"]) $(id).closest("label").hidden = ehJoy;
+  $("ed-apagar").hidden = ehJoy;
   $("ed-rotulo").value = b.rotulo;
   edAcao.value = b.acao;
   $("ed-modo").value = b.modo;
@@ -363,12 +369,14 @@ function abrirEditor(b) {
 }
 function edMudou() {
   if (!emEdicao) return;
-  emEdicao.rotulo = $("ed-rotulo").value || "?";
-  emEdicao.acao = edAcao.value;
-  emEdicao.modo = $("ed-modo").value;
+  if (emEdicao !== S.layout.joystick) {
+    emEdicao.rotulo = $("ed-rotulo").value || "?";
+    emEdicao.acao = edAcao.value;
+    emEdicao.modo = $("ed-modo").value;
+  }
   emEdicao.tam = parseFloat($("ed-tam").value);
   controles.render(S.layout);
-  controles.selecionar(emEdicao.id);
+  controles.selecionar(emEdicao === S.layout.joystick ? "__joy" : emEdicao.id);
   salvarLayout(store, S.layout);
 }
 ["ed-rotulo", "ed-modo", "ed-tam"].forEach((id) => $(id).addEventListener("input", edMudou));
@@ -400,6 +408,8 @@ function abrirConfig() {
 $("b-config").onclick = abrirConfig;
 $("cf-fechar").onclick = () => ($("config").hidden = true);
 $("cf-opacidade").oninput = (e) => { S.layout.opacidade = parseFloat(e.target.value); controles.render(S.layout); salvarLayout(store, S.layout); };
+$("cf-esticar").checked = S.esticar;
+$("cf-esticar").onchange = (e) => { S.esticar = e.target.checked; store.setItem("esticar", S.esticar ? "1" : "0"); canvas.classList.toggle("esticar", S.esticar); };
 $("cf-diag").checked = mostrarDiag;
 $("cf-diag").onchange = (e) => { mostrarDiag = e.target.checked; store.setItem("diag", mostrarDiag ? "1" : "0"); };
 $("cf-sens").oninput = (e) => { S.sens = parseFloat(e.target.value); store.setItem("sens", S.sens); };

@@ -153,3 +153,5 @@ button, select, input { font: inherit; color: inherit; }
   position: absolute; z-index: 15; left: 8px; bottom: 6px; padding: 3px 8px; border-radius: 8px;
   background: rgba(0,0,0,.6); color: #b6f24a; font: 600 11px/1.3 ui-monospace, Menlo, monospace; pointer-events: none;
 }
+
+#tela.esticar { object-fit: fill; }

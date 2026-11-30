@@ -110,3 +110,33 @@ test("parte de cima do lado esquerdo não vira analógico (é clique/câmera)", 
   g.up(1, 150, 100, 100);
   assert.deepEqual(cmds.map((c) => c.t), ["mouse_abs", "click"]);
 });
+
+function novoFixo() {
+  const cmds = [];
+  const g = new GestosJogo({
+    largura: () => 1000, altura: () => 500, flutuante: () => false,
+    enviar: (m) => cmds.push(m), pontoPc: (x, y) => ({ x: x / 1000, y: y / 500 }), sens: () => 2,
+  });
+  return { g, cmds };
+}
+
+test("analógico fixo: tocar no canto de baixo à esquerda é clique normal", () => {
+  const { g, cmds } = novoFixo();
+  g.down(1, 150, 400, 0);
+  assert.equal(g.analogico(), null);
+  g.up(1, 150, 400, 100);
+  assert.deepEqual(cmds.map((c) => c.t), ["mouse_abs", "click"]);
+});
+
+test("dois dedos subindo juntos = rolar a lista pra baixo, com o mouse em cima dela", () => {
+  const { g, cmds } = novoFixo();
+  g.down(1, 600, 300, 0);
+  g.down(2, 700, 300, 5);
+  g.move(1, 600, 270, 20); g.move(2, 700, 270, 20); // subiu 30 px
+  g.move(1, 600, 240, 40); g.move(2, 700, 240, 40); // mais 30 px
+  const rodas = cmds.filter((c) => c.t === "wheel").reduce((s, c) => s + c.n, 0);
+  assert.ok(rodas <= -2, JSON.stringify(cmds));
+  const abs = cmds.find((c) => c.t === "mouse_abs");
+  assert.deepEqual(abs, { t: "mouse_abs", x: 0.65, y: 0.6 });
+  assert.equal(cmds.filter((c) => c.t === "click").length, 0);
+});

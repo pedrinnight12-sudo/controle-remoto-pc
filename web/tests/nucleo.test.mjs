@@ -74,3 +74,15 @@ test("url: no app usa o endereço salvo e completa https", () => {
   assert.equal(urlDoServidor("pc.exemplo.ts.net/", { protocol: "capacitor:", origin: "capacitor://localhost" }), "wss://pc.exemplo.ts.net/ws");
   assert.equal(urlDoServidor("", { protocol: "capacitor:", origin: "capacitor://localhost" }), null);
 });
+
+test("toque com imagem esticada (preenche a tela)", () => {
+  const r = toqueParaPc(250, 125, { zoom: 1, panX: 0, panY: 0 }, { left: 0, top: 0, width: 1000, height: 500 }, 800, 600, true);
+  assert.deepEqual(r, { x: 0.25, y: 0.25 });
+});
+
+test("layout antigo ganha analógico pequeno", () => {
+  const s = memoria(); const velho = layoutPadrao(); velho.versao = 1; velho.joystick.tam = 0.34;
+  salvarLayout(s, velho);
+  const l = carregarLayout(s);
+  assert.ok(l.joystick.tam <= 0.26 && l.versao >= 2);
+});
