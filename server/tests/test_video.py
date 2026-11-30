@@ -19,7 +19,7 @@ def test_args_gdigrab_recorte_e_taxa():
     assert _v(a, "-b:v") == "250k"
     assert _v(a, "-c:v") == "h264_amf"
     assert "-bf" in a and _v(a, "-bf") == "0"
-    assert _v(a, "-g") == "10"
+    assert _v(a, "-g") == "5"
     assert "scale=-2:480" in _v(a, "-vf")
     assert a[-1] == "-"
 
@@ -49,7 +49,7 @@ def test_jpeg_splitter():
 def test_amf_forca_quadro_chave_a_cada_2s():
     a = ffmpeg_args("economia", RECT, "h264_amf")
     assert _v(a, "-forced_idr") == "1"
-    assert _v(a, "-force_key_frames") == "expr:gte(t,n_forced*2)"
+    assert _v(a, "-force_key_frames") == "expr:gte(t,n_forced*1)"
 
 
 def test_jpeg_leve():

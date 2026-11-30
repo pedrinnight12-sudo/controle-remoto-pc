@@ -27,7 +27,7 @@ export class GestosJogo {
 
   down(id, x, y, t) {
     if (!this._papel("joy") && x < this.largura() * LADO_ESQ) {
-      this.dedos.set(id, { papel: "joy", cx: x, cy: y, x, y });
+      this.dedos.set(id, { papel: "joy", cx: x, cy: y, x, y, t0: t, andou: false });
       return;
     }
     const outro = [...this.dedos.entries()].find(([, d]) => d.papel === "toque" || d.papel === "cam");
@@ -51,7 +51,9 @@ export class GestosJogo {
       let dx = (x - d.cx) / RAIO, dy = (y - d.cy) / RAIO;
       const m = Math.hypot(dx, dy);
       if (m > 1) { dx /= m; dy /= m; }
-      this._teclasNovas(joyParaTeclas(dx, dy));
+      const teclas = joyParaTeclas(dx, dy);
+      if (teclas.size) d.andou = true;
+      this._teclasNovas(teclas);
     } else if (d.papel === "toque") {
       if (Math.hypot(x - d.x0, y - d.y0) > MOVEU) {
         d.papel = "cam";
@@ -83,7 +85,14 @@ export class GestosJogo {
     const d = this.dedos.get(id);
     if (!d) return;
     this.dedos.delete(id);
-    if (d.papel === "joy") this._teclasNovas(new Set());
+    if (d.papel === "joy") {
+      this._teclasNovas(new Set());
+      // toque rápido sem andar = clique (botões do lado esquerdo da tela do jogo)
+      if (!d.andou && t - d.t0 < TOQUE_MS) {
+        const p = this.pontoPc(x, y);
+        if (p) { this.enviar({ t: "mouse_abs", ...p }); this.enviar({ t: "click", button: "left" }); }
+      }
+    }
     else if (d.papel === "cam") this.enviar({ t: "mouse_btn", button: "right", down: false });
     else if (d.papel === "toque" && t - d.t0 < TOQUE_MS) {
       const p = this.pontoPc(x, y);

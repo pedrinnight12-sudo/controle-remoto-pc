@@ -15,7 +15,13 @@ from .video import PRESETS
 log = logging.getLogger(__name__)
 ORIGENS_APP = {"capacitor://localhost", "ionic://localhost"}
 HOSTS_LOCAIS = {"127.0.0.1", "localhost"}
-JANELA_ENVIO = 3  # quadros enviados sem confirmação do celular
+JANELA_ENVIO = 3  # mínimo de quadros enviados sem confirmação do celular
+
+
+def janela_envio(qualidade: str) -> int:
+    """~200 ms de vídeo "em voo": o celular pode dar uma pausa curta sem a fila estourar."""
+    fps = PRESETS.get(qualidade, PRESETS["economia"])["fps"]
+    return max(JANELA_ENVIO, fps // 5)
 
 
 class Estado:
@@ -82,6 +88,7 @@ class Sessao:
         self.area = None
         self.watch = PingWatch(estado.inputs)
         self.em_voo = 0
+        self._ajustar_janela()
         self.tarefas: list[asyncio.Task] = []
 
     # ---- envio ----
@@ -91,6 +98,10 @@ class Sessao:
                 await self.ws.send_str(json.dumps(obj))
             except ConnectionError:
                 pass
+
+    def _ajustar_janela(self):
+        self.janela = janela_envio(self.e.cfg.get("qualidade", "economia"))
+        self.fila.maximo = self.janela * 2
 
     def _quadro(self, tipo, dados):
         self.fila.push(bytes([tipo]) + dados, tipo != 2)
@@ -105,7 +116,7 @@ class Sessao:
         while not self.ws.closed:
             await self.tem_quadro.wait()
             self.tem_quadro.clear()
-            while self.em_voo < JANELA_ENVIO and len(self.fila):
+            while self.em_voo < self.janela and len(self.fila):
                 q, _ = self.fila.itens.pop(0)
                 self.em_voo += 1
                 try:
@@ -141,6 +152,7 @@ class Sessao:
                 log.exception("trazer_frente")
 
     async def _reiniciar_video(self):
+        self._ajustar_janela()
         if self.video:
             await self.video.start(self.e.cfg.get("qualidade", "economia"), self.area, self.jpeg)
 

@@ -71,7 +71,7 @@ export class Video {
     if (!this.dec || this.dec.state !== "configured") return;
     const chave = tipo === 1;
     if (this.esperaChave && !chave) return;
-    if (this.dec.decodeQueueSize > 4 && !chave) { this.esperaChave = true; return; } // atrasado: pula até o próximo quadro-chave
+    if (this.dec.decodeQueueSize > 15 && !chave) { this.esperaChave = true; return; } // atrasado: pula até o próximo quadro-chave
     this.esperaChave = false;
     try {
       this.dec.decode(new EncodedVideoChunk({ type: chave ? "key" : "delta", timestamp: performance.now() * 1000, data: corpo }));

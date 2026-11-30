@@ -86,3 +86,18 @@ test("tela girada: celular em pé vira paisagem lógica", () => {
   const deitado = { innerWidth: 844, innerHeight: 390 };
   assert.deepEqual(logico(10, 20, deitado), { x: 10, y: 20 });
 });
+
+test("toque rápido no lado esquerdo = clique (não fica preso no analógico)", () => {
+  const { g, cmds } = novo();
+  g.down(1, 150, 300, 0);
+  g.move(1, 153, 302, 40); // tremidinha do dedo
+  g.up(1, 153, 302, 150);
+  assert.deepEqual(cmds, [{ t: "mouse_abs", x: 0.153, y: 302 / 500 }, { t: "click", button: "left" }]);
+});
+
+test("segurar o analógico parado não clica", () => {
+  const { g, cmds } = novo();
+  g.down(1, 150, 300, 0);
+  g.up(1, 150, 300, 900);
+  assert.equal(cmds.length, 0);
+});

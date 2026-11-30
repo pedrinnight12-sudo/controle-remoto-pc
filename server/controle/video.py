@@ -44,7 +44,7 @@ def ffmpeg_args(preset: str, rect, encoder: str, jpeg: bool = False) -> list[str
     if jpeg:
         return a + ["-vf", f"scale=-2:{min(altura, 360)}", "-c:v", "mjpeg", "-q:v", "12",
                     "-f", "image2pipe", "-"]
-    g = str(p["fps"] * 2)
+    g = str(p["fps"])  # quadro completo a cada 1 s (se algo se perder, volta rápido)
     br = f'{p["kbps"]}k'
     if encoder == "h264_amf":
         a += ["-vf", f"scale=-2:{altura},format=nv12", "-c:v", "h264_amf", "-usage", "lowlatency",
@@ -55,7 +55,7 @@ def ffmpeg_args(preset: str, rect, encoder: str, jpeg: bool = False) -> list[str
         a += ["-vf", f"scale=-2:{altura},format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
               "-tune", "zerolatency", "-profile:v", "baseline", "-b:v", br, "-maxrate", br,
               "-bufsize", br]
-    return a + ["-bf", "0", "-g", g, "-force_key_frames", "expr:gte(t,n_forced*2)", "-bsf:v", "h264_metadata=aud=insert", "-f", "h264", "-"]
+    return a + ["-bf", "0", "-g", g, "-force_key_frames", "expr:gte(t,n_forced*1)", "-bsf:v", "h264_metadata=aud=insert", "-f", "h264", "-"]
 
 
 def falha_de_encoder(stderr: str) -> bool:

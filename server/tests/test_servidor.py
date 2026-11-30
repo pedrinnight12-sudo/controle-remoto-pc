@@ -230,3 +230,10 @@ async def test_roda_chega_no_pc(aiohttp_client, estado):
     await asyncio.sleep(0.05)
     assert ("wheel", -3) in estado.inputs.b.ev
     await ws.close()
+
+
+async def test_janela_de_envio_cresce_com_fps(aiohttp_client, estado):
+    from controle.servidor import janela_envio
+    assert janela_envio("economia") == 3
+    assert janela_envio("ultra") == 12
+    assert janela_envio("alta") == 6
