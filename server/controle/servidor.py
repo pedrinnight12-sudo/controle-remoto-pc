@@ -270,6 +270,7 @@ def criar_app(estado: Estado, web_dir) -> web.Application:
 
     async def ws_handler(req: web.Request):
         if not _origem_ok(req):
+            log.warning("conexao recusada: host=%r origin=%r", req.host, req.headers.get("Origin"))
             return web.Response(status=403, text="origem nao permitida")
         ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1 << 16, timeout=1.5)
         await ws.prepare(req)
@@ -280,9 +281,11 @@ def criar_app(estado: Estado, web_dir) -> web.Application:
             await estado.sessao.encerrar(4001, "outro aparelho conectou")
         s = Sessao(estado, ws)
         estado.sessao = s
+        log.info("celular conectou: host=%r origin=%r", req.host, req.headers.get("Origin"))
         try:
             await s.rodar()
         finally:
+            log.info("celular desconectou (code=%s)", ws.close_code)
             if estado.sessao is s:
                 estado.sessao = None
         return ws

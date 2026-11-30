@@ -109,7 +109,7 @@ class App:
 
     async def _servidor(self):
         app = criar_app(self.estado, web_dir())
-        runner = web.AppRunner(app, access_log=None)
+        runner = web.AppRunner(app, access_log=logging.getLogger("acesso"))
         await runner.setup()
         porta = int(self.cfg.get("porta", 8765))
         await web.TCPSite(runner, "127.0.0.1", porta).start()

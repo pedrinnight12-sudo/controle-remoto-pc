@@ -210,3 +210,12 @@ async def test_ping_responde_pong(aiohttp_client, estado):
     await ws.send_json({"t": "ping"})
     assert (await ws.receive_json(timeout=1)) == {"t": "pong"}
     await ws.close()
+
+
+async def test_recusa_fica_no_log(aiohttp_client, estado, caplog):
+    import logging
+    caplog.set_level(logging.WARNING)
+    c = await aiohttp_client(criar_app(estado, WEB))
+    await c.get("/ws", headers={"Origin": "https://malvado.com", "Upgrade": "websocket", "Connection": "Upgrade",
+                                "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="})
+    assert "malvado.com" in caplog.text
