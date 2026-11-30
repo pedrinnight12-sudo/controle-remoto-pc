@@ -15,6 +15,7 @@ PRESETS = {
     "economia": {"altura": 480, "fps": 5, "kbps": 250},
     "normal": {"altura": 720, "fps": 15, "kbps": 900},
     "alta": {"altura": 1080, "fps": 30, "kbps": 2500},
+    "ultra": {"altura": 720, "fps": 60, "kbps": 5000},
 }
 JPEG_FPS = 2
 

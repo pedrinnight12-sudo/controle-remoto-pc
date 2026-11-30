@@ -49,6 +49,12 @@ class InputState:
         if dx or dy:
             self.b.move_rel(dx, dy)
 
+    def wheel(self, n) -> None:
+        """Roda do mouse: positivo = aproxima (zoom da câmera no Roblox)."""
+        n = max(-10, min(10, int(n)))
+        if n:
+            self.b.wheel(n)
+
     def text(self, s: str, enter: bool = False) -> None:
         for ch in str(s)[:200]:
             self.b.unicode(ch)
@@ -155,3 +161,8 @@ class WinBackend:
 
     def move_rel(self, dx, dy):
         self._send(self._m(dx, dy, MOUSEEVENTF_MOVE))
+
+    def wheel(self, n):
+        i = INPUT(type=0)
+        i.u.mi = MOUSEINPUT(0, 0, ctypes.c_uint32(n * 120).value, 0x0800, 0, 0)  # MOUSEEVENTF_WHEEL
+        self._send(i)

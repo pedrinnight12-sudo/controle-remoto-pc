@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div id="raiz">
   <main id="palco" aria-label="Tela do PC">
     <canvas id="tela"></canvas>
     <div id="mira" hidden></div>
@@ -26,6 +27,7 @@
   </main>
 
   <div id="controles" aria-label="Controles"></div>
+  <div id="analogico" hidden><div class="pino"></div></div>
 
   <button id="puxador" aria-label="Mostrar barra">▾</button>
   <header id="barra">
@@ -35,8 +37,9 @@
       <option value="economia">Economia</option>
       <option value="normal">Normal</option>
       <option value="alta">Alta</option>
+      <option value="ultra">Ultra 60 fps</option>
     </select>
-    <button id="b-modo" class="chip" aria-label="Modo">🎮 Controle</button>
+    <button id="b-modo" class="chip" aria-label="Modo">🎮 Jogo</button>
     <button id="b-zoom" class="chip" aria-label="Travar zoom">🔍</button>
     <button id="b-1x" class="chip" hidden>1×</button>
     <button id="b-teclado" class="chip" aria-label="Digitar">⌨️</button>
@@ -91,6 +94,7 @@
     </div>
   </section>
 
+</div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

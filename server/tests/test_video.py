@@ -97,3 +97,7 @@ async def test_start_concorrente_nao_vaza_ffmpeg(monkeypatch):
 def test_amf_em_baseline_para_celular_nao_segurar_quadros():
     a = ffmpeg_args("alta", RECT, "h264_amf")
     assert _v(a, "-profile:v") == "constrained_baseline"
+
+
+def test_preset_ultra_60fps():
+    assert PRESETS["ultra"] == {"altura": 720, "fps": 60, "kbps": 5000}

@@ -81,3 +81,10 @@ def test_soltar_em_ate_3s():
     s.key("KeyW", True); w.ping()
     t[0] = 2.6
     assert w.check() is True  # com tique de 0,5 s, solta antes de 3 s
+
+
+def test_roda_do_mouse_limitada():
+    b = Falso(); b.wheel = lambda n: b.ev.append(("wheel", n))
+    s = InputState(b)
+    s.wheel(2); s.wheel(50); s.wheel(0)
+    assert b.ev == [("wheel", 2), ("wheel", 10)]

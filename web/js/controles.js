@@ -1,5 +1,6 @@
 // Controles por cima da tela: analógico (WASD) e botões configuráveis, com modo de edição.
 import { joyParaTeclas } from "./joystick.js";
+import { logico, tamanhoLogico } from "./tela.js";
 
 export const ACOES = (() => {
   const l = [["key:Space", "Espaço (pular)"], ["mouse:left", "Clique esquerdo"], ["mouse:right", "Clique direito"]];
@@ -27,7 +28,7 @@ export class Controles {
     this.joyTeclas = new Set();
   }
 
-  _lado() { return Math.min(window.innerWidth, window.innerHeight); }
+  _lado() { return tamanhoLogico().h; }
 
   render(layout) {
     this.layout = layout;
@@ -35,7 +36,7 @@ export class Controles {
     this.raiz.innerHTML = "";
     this.raiz.style.setProperty("--op", layout.opacidade);
     document.documentElement.style.setProperty("--op", layout.opacidade);
-    this._joystick(layout.joystick);
+    // o analógico agora é flutuante (modo jogo), desenhado pelo main.js
     for (const b of layout.botoes) this._botao(b);
     this.raiz.classList.toggle("editando", this.editando);
   }
@@ -54,14 +55,16 @@ export class Controles {
       if (!this.editando) return;
       e.stopPropagation();
       try { el.setPointerCapture(e.pointerId); } catch {}
-      ini = { x: e.clientX, y: e.clientY, ix: item.x, iy: item.y, moveu: false };
+      const p = logico(e.clientX, e.clientY);
+      ini = { x: p.x, y: p.y, ix: item.x, iy: item.y, moveu: false };
     });
     el.addEventListener("pointermove", (e) => {
       if (!this.editando || !ini) return;
-      const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+      const p = logico(e.clientX, e.clientY), t = tamanhoLogico();
+      const dx = p.x - ini.x, dy = p.y - ini.y;
       if (Math.hypot(dx, dy) > 6) ini.moveu = true;
-      item.x = Math.min(0.98, Math.max(0.02, ini.ix + dx / window.innerWidth));
-      item.y = Math.min(0.98, Math.max(0.06, ini.iy + dy / window.innerHeight));
+      item.x = Math.min(0.98, Math.max(0.02, ini.ix + dx / t.w));
+      item.y = Math.min(0.98, Math.max(0.06, ini.iy + dy / t.h));
       this._posicionar(el, item);
     });
     el.addEventListener("pointerup", () => {

@@ -219,3 +219,14 @@ async def test_recusa_fica_no_log(aiohttp_client, estado, caplog):
     await c.get("/ws", headers={"Origin": "https://malvado.com", "Upgrade": "websocket", "Connection": "Upgrade",
                                 "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="})
     assert "malvado.com" in caplog.text
+
+
+async def test_roda_chega_no_pc(aiohttp_client, estado):
+    estado.inputs.b.wheel = lambda n: estado.inputs.b.ev.append(("wheel", n))
+    c = await aiohttp_client(criar_app(estado, WEB))
+    ws = await c.ws_connect("/ws", headers=ORIG)
+    await _hello(ws)
+    await ws.send_json({"t": "wheel", "n": -3})
+    await asyncio.sleep(0.05)
+    assert ("wheel", -3) in estado.inputs.b.ev
+    await ws.close()

@@ -4,14 +4,26 @@ import { Controles, ACOES } from "./controles.js";
 import { classificarDoisDedos, dist, meio } from "./gestos.js";
 import { toqueParaPc, limitarVista } from "./coords.js";
 import { carregarLayout, salvarLayout, layoutPadrao, exportarLayout, importarLayout } from "./layout.js";
+import { logico, tamanhoLogico } from "./tela.js";
+import { GestosJogo } from "./jogo.js";
 
 const $ = (id) => document.getElementById(id);
+// Tudo trabalha numa tela "lógica" deitada (o app gira sozinho se o celular estiver em pé).
+const lx = (e) => logico(e.clientX, e.clientY).x;
+const ly = (e) => logico(e.clientX, e.clientY).y;
+const palcoRect = () => { const t = tamanhoLogico(); return { left: 0, top: 0, width: t.w, height: t.h }; };
+function aplicarGiro() {
+  const t = tamanhoLogico(), r = document.getElementById("raiz");
+  r.style.width = t.w + "px"; r.style.height = t.h + "px";
+  r.style.left = t.girado ? window.innerWidth + "px" : "0px";
+  r.style.transform = t.girado ? "rotate(90deg)" : "";
+}
 const store = (() => { try { localStorage.setItem("_t", "1"); return localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
 const pref = (k, padrao) => store.getItem(k) ?? padrao;
 
 // ---------------- estado ----------------
 const S = {
-  modo: pref("modo", "controle"),      // controle | mouse
+  modo: pref("modo", "jogo") === "mouse" ? "mouse" : "jogo",      // jogo | mouse
   zoomTravado: false,
   vista: { zoom: 1, panX: 0, panY: 0 },
   sens: parseFloat(pref("sens", "2")),
@@ -66,10 +78,10 @@ video.aoPrimeiroQuadro = () => { $("vazio").hidden = true; };
 
 function aoMensagem(m) {
   if (m.t === "soltou") {
-    controles.esquecerApertos();
+    controles.esquecerApertos(); jogo.esquecer(); desenharAnalogico();
     toast("O sinal caiu e o PC soltou as teclas. Aperte de novo o que estava segurando.", 4000);
   } else if (m.t === "hello") {
-    controles.esquecerApertos();
+    controles.esquecerApertos(); jogo.esquecer(); desenharAnalogico();
     preencherJanelas(m.janelas, m.sel);
     $("sel-qualidade").value = m.qualidade;
     (m.alertas || []).slice(-1).forEach((a) => toast(a));
@@ -97,7 +109,7 @@ $("sel-qualidade").onchange = (e) => con.enviar({ t: "quality", q: e.target.valu
 $("vazio-botao").onclick = () => iniciarConexao();
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { controles.soltarTudo(); con?.enviar({ t: "release" }); }
+  if (document.visibilityState === "hidden") { controles.soltarTudo(); jogo.soltarTudo(); con?.enviar({ t: "release" }); }
   pedirVideo();
 });
 
@@ -125,11 +137,14 @@ $("puxador").onclick = mostrarBarra;
 $("barra").addEventListener("pointerdown", mostrarBarra);
 
 function aplicarModo() {
-  $("b-modo").textContent = S.modo === "controle" ? "🎮 Controle" : "🖱️ Mouse";
+  $("b-modo").textContent = S.modo === "jogo" ? "🎮 Jogo" : "🖱️ Mouse";
+  $("b-zoom").hidden = S.modo === "jogo";
+  if (S.modo === "jogo") aplicarVista({ zoom: 1, panX: 0, panY: 0 });
   $("controles").classList.toggle("oculto", S.modo === "mouse" && !controles.editando);
 }
 $("b-modo").onclick = () => {
-  S.modo = S.modo === "controle" ? "mouse" : "controle";
+  S.modo = S.modo === "jogo" ? "mouse" : "jogo";
+  jogo.soltarTudo();
   store.setItem("modo", S.modo);
   controles.soltarTudo();
   aplicarModo();
@@ -143,7 +158,7 @@ $("b-1x").onclick = () => aplicarVista({ zoom: 1, panX: 0, panY: 0 });
 
 // ---------------- zoom da imagem ----------------
 function aplicarVista(v) {
-  S.vista = limitarVista(v, $("palco").getBoundingClientRect());
+  S.vista = limitarVista(v, palcoRect());
   const { zoom, panX, panY } = S.vista;
   canvas.style.transform = zoom === 1 ? "" : `translate(${panX}px, ${panY}px) scale(${zoom})`;
   $("b-1x").hidden = zoom === 1;
@@ -154,7 +169,7 @@ const dedos = new Map();
 let gesto = null; // {tipo:'um'|'dois', ...}
 
 function pontoPc(x, y) {
-  return toqueParaPc(x, y, S.vista, $("palco").getBoundingClientRect(), video.largura || 16, video.altura || 9);
+  return toqueParaPc(x, y, S.vista, palcoRect(), video.largura || 16, video.altura || 9);
 }
 
 function mira(x, y) {
@@ -167,11 +182,15 @@ function mira(x, y) {
 const palco = $("palco");
 palco.addEventListener("pointerdown", (e) => {
   if (controles.editando || !S.conectado) return; // editando botões: não clica no jogo
+  if (S.modo === "jogo") {
+    try { palco.setPointerCapture(e.pointerId); } catch {}
+    jogo.down(e.pointerId, lx(e), ly(e), performance.now()); desenharAnalogico(); return;
+  }
   try { palco.setPointerCapture(e.pointerId); } catch {}
-  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dedos.set(e.pointerId, { x: lx(e), y: ly(e) });
   if (dedos.size === 1) {
-    gesto = { tipo: "um", ini: { x: e.clientX, y: e.clientY }, t: performance.now(), arrastando: false,
-      longo: setTimeout(() => cliqueLongo(e.clientX, e.clientY), 550) };
+    gesto = { tipo: "um", ini: { x: lx(e), y: ly(e) }, t: performance.now(), arrastando: false,
+      longo: setTimeout(() => cliqueLongo(lx(e), ly(e)), 550) };
   } else if (dedos.size === 2) {
     if (gesto?.tipo === "um") clearTimeout(gesto.longo);
     if (gesto?.arrastando) con.enviar({ t: "mouse_btn", button: "left", down: false });
@@ -181,11 +200,12 @@ palco.addEventListener("pointerdown", (e) => {
 });
 
 palco.addEventListener("pointermove", (e) => {
+  if (S.modo === "jogo") { jogo.move(e.pointerId, lx(e), ly(e)); desenharAnalogico(); return; }
   if (!dedos.has(e.pointerId)) return;
-  dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dedos.set(e.pointerId, { x: lx(e), y: ly(e) });
   if (!gesto) return;
   if (gesto.tipo === "um") {
-    const d = Math.hypot(e.clientX - gesto.ini.x, e.clientY - gesto.ini.y);
+    const d = Math.hypot(lx(e) - gesto.ini.x, ly(e) - gesto.ini.y);
     if (!gesto.arrastando && d > 12) {
       clearTimeout(gesto.longo);
       const p = pontoPc(gesto.ini.x, gesto.ini.y);
@@ -195,7 +215,7 @@ palco.addEventListener("pointermove", (e) => {
       con.enviar({ t: "mouse_btn", button: "left", down: true });
     }
     if (gesto.arrastando) {
-      const p = pontoPc(e.clientX, e.clientY);
+      const p = pontoPc(lx(e), ly(e));
       if (p) con.enviar({ t: "mouse_abs", ...p });
     }
   } else if (gesto.tipo === "dois" && dedos.size >= 2) {
@@ -215,7 +235,7 @@ palco.addEventListener("pointermove", (e) => {
       }
     } else {
       // zoom ancorado no meio dos dedos + arrastar a imagem
-      const r = palco.getBoundingClientRect();
+      const r = palcoRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const v0 = gesto.vista0;
       const z = v0.zoom * (dist(a, b) / (gesto.d0 || 1));
@@ -239,6 +259,10 @@ function cliqueLongo(x, y) {
 }
 
 function fimDedo(e) {
+  if (S.modo === "jogo") {
+    jogo.up(e.pointerId, lx(e), ly(e), e.type === "pointerup" ? performance.now() : Infinity);
+    desenharAnalogico(); return;
+  }
   if (!dedos.has(e.pointerId)) return;
   dedos.delete(e.pointerId);
   if (!gesto) return;
@@ -246,9 +270,9 @@ function fimDedo(e) {
     clearTimeout(gesto.longo);
     if (gesto.arrastando) con.enviar({ t: "mouse_btn", button: "left", down: false });
     else if (!gesto.feito && e.type === "pointerup") {
-      const p = pontoPc(e.clientX, e.clientY);
+      const p = pontoPc(lx(e), ly(e));
       if (p) {
-        mira(e.clientX, e.clientY);
+        mira(lx(e), ly(e));
         con.enviar({ t: "mouse_abs", ...p });
         con.enviar({ t: "click", button: "left" });
       }
@@ -264,6 +288,21 @@ palco.addEventListener("pointercancel", fimDedo);
 document.addEventListener("gesturestart", (e) => e.preventDefault());
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 
+// ---------------- modo jogo (igual Roblox no celular) ----------------
+const jogo = new GestosJogo({
+  largura: () => tamanhoLogico().w,
+  enviar: (m) => con?.enviar(m),
+  pontoPc: (x, y) => pontoPc(x, y),
+  sens: () => S.sens,
+});
+function desenharAnalogico() {
+  const a = jogo.analogico(), el = $("analogico");
+  el.hidden = !a;
+  if (!a) return;
+  el.style.left = a.cx + "px"; el.style.top = a.cy + "px";
+  el.firstElementChild.style.transform = `translate(${a.x - a.cx}px, ${a.y - a.cy}px)`;
+}
+
 // ---------------- controles na tela ----------------
 const controles = new Controles($("controles"), {
   enviar: (m) => con?.enviar(m),
@@ -272,7 +311,8 @@ const controles = new Controles($("controles"), {
 });
 controles.render(S.layout);
 aplicarModo();
-window.addEventListener("resize", () => { controles.render(S.layout); aplicarVista(S.vista); });
+window.addEventListener("resize", () => { aplicarGiro(); controles.render(S.layout); aplicarVista(S.vista); });
+aplicarGiro();
 
 // ---------------- edição ----------------
 const edAcao = $("ed-acao");

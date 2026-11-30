@@ -216,6 +216,8 @@ class Sessao:
             dx = max(-500, min(500, int(m.get("dx", 0))))
             dy = max(-500, min(500, int(m.get("dy", 0))))
             i.mouse_rel(dx, dy)
+        elif t == "wheel":
+            i.wheel(m.get("n", 0))
         elif t == "text":
             self._frente()
             i.text(str(m.get("s", "")), bool(m.get("enter")))
