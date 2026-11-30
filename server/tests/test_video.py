@@ -92,3 +92,8 @@ async def test_start_concorrente_nao_vaza_ffmpeg(monkeypatch):
     await v.stop()
     await asyncio.sleep(0.01)
     assert vivos == []
+
+
+def test_amf_em_baseline_para_celular_nao_segurar_quadros():
+    a = ffmpeg_args("alta", RECT, "h264_amf")
+    assert _v(a, "-profile:v") == "constrained_baseline"

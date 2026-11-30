@@ -47,7 +47,9 @@ def ffmpeg_args(preset: str, rect, encoder: str, jpeg: bool = False) -> list[str
     br = f'{p["kbps"]}k'
     if encoder == "h264_amf":
         a += ["-vf", f"scale=-2:{altura},format=nv12", "-c:v", "h264_amf", "-usage", "lowlatency",
-              "-rc", "cbr", "-b:v", br, "-maxrate", br, "-bufsize", br, "-forced_idr", "1"]
+              "-rc", "cbr", "-b:v", br, "-maxrate", br, "-bufsize", br, "-forced_idr", "1",
+              # baseline: sem reordenar quadros, então o iPhone mostra cada quadro na hora
+              "-profile:v", "constrained_baseline"]
     else:
         a += ["-vf", f"scale=-2:{altura},format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
               "-tune", "zerolatency", "-profile:v", "baseline", "-b:v", br, "-maxrate", br,
