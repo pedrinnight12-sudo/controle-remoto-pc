@@ -13,7 +13,7 @@ globalThis.WebSocket = WSFalso;
 globalThis.window = {};
 const { Conexao } = await import("../js/conexao.js");
 
-test("conexão meio-morta (4 s sem nada) é derrubada e refeita", () => {
+test("conexão meio-morta (8 s sem nada) é derrubada e refeita", () => {
   mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"] });
   WSFalso.criados = [];
   const estados = [];
@@ -22,8 +22,8 @@ test("conexão meio-morta (4 s sem nada) é derrubada e refeita", () => {
   const ws = WSFalso.criados[0];
   ws.abrir();
   mock.timers.tick(2000); ws.msg({ t: "pong" });
-  mock.timers.tick(3000);
-  assert.equal(ws.fechado, false, "ainda recebendo: não derruba");
+  mock.timers.tick(7000);
+  assert.equal(ws.fechado, false, "engasgo curto: não derruba");
   mock.timers.tick(2000);
   assert.equal(ws.fechado, true);
   assert.ok(estados.includes("caiu"));

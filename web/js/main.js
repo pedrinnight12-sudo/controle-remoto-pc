@@ -6,6 +6,7 @@ import { toqueParaPc, limitarVista } from "./coords.js";
 import { carregarLayout, salvarLayout, layoutPadrao, exportarLayout, importarLayout } from "./layout.js";
 import { logico, tamanhoLogico } from "./tela.js";
 import { GestosJogo } from "./jogo.js";
+import { Diagnostico } from "./diag.js";
 
 const $ = (id) => document.getElementById(id);
 // Tudo trabalha numa tela "lógica" deitada (o app gira sozinho se o celular estiver em pé).
@@ -40,6 +41,14 @@ const video = new Video(canvas, () => {
   pedirVideo();
 });
 let con = null;
+const diag = new Diagnostico();
+video.aoDesenhar = () => diag.desenhou(performance.now());
+let mostrarDiag = pref("diag", "1") === "1";
+setInterval(() => {
+  const el = $("diag");
+  el.hidden = !mostrarDiag || !S.conectado;
+  if (!el.hidden) el.textContent = diag.texto(performance.now());
+}, 500);
 
 function pedirVideo() {
   if (!S.conectado) return;
@@ -49,7 +58,8 @@ function pedirVideo() {
 function iniciarConexao() {
   con?.fechar();
   const url = urlDoServidor(store.getItem("servidor"));
-  con = new Conexao({ url, aoMensagem, aoBinario: (b) => video.receber(b), aoEstado });
+  con = new Conexao({ url, aoMensagem, aoEstado, aoPing: () => diag.enviouPing(performance.now()),
+    aoBinario: (b) => { diag.recebeu(performance.now()); video.receber(b); } });
   if (!url) { aoEstado("sem-endereco"); abrirConfig(); return; }
   con.conectar();
 }
@@ -77,6 +87,7 @@ function aoEstado(st) {
 video.aoPrimeiroQuadro = () => { $("vazio").hidden = true; };
 
 function aoMensagem(m) {
+  if (m.t === "pong") { diag.chegouPong(performance.now()); return; }
   if (m.t === "soltou") {
     controles.esquecerApertos(); jogo.esquecer(); desenharAnalogico();
     toast("O sinal caiu e o PC soltou as teclas. Aperte de novo o que estava segurando.", 4000);
@@ -291,6 +302,7 @@ document.addEventListener("contextmenu", (e) => e.preventDefault());
 // ---------------- modo jogo (igual Roblox no celular) ----------------
 const jogo = new GestosJogo({
   largura: () => tamanhoLogico().w,
+  altura: () => tamanhoLogico().h,
   enviar: (m) => con?.enviar(m),
   pontoPc: (x, y) => pontoPc(x, y),
   sens: () => S.sens,
@@ -388,6 +400,8 @@ function abrirConfig() {
 $("b-config").onclick = abrirConfig;
 $("cf-fechar").onclick = () => ($("config").hidden = true);
 $("cf-opacidade").oninput = (e) => { S.layout.opacidade = parseFloat(e.target.value); controles.render(S.layout); salvarLayout(store, S.layout); };
+$("cf-diag").checked = mostrarDiag;
+$("cf-diag").onchange = (e) => { mostrarDiag = e.target.checked; store.setItem("diag", mostrarDiag ? "1" : "0"); };
 $("cf-sens").oninput = (e) => { S.sens = parseFloat(e.target.value); store.setItem("sens", S.sens); };
 $("cf-reset").onclick = () => { S.layout = layoutPadrao(); controles.render(S.layout); salvarLayout(store, S.layout); toast("Layout padrão restaurado.", 2000); };
 $("cf-exportar").onclick = async () => {

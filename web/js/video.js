@@ -54,6 +54,7 @@ export class Video {
     }
     this.largura = w; this.altura = h;
     this.ctx.drawImage(img, 0, 0);
+    this.aoDesenhar?.();
     img.close?.();
     if (this.aoPrimeiroQuadro) { const f = this.aoPrimeiroQuadro; this.aoPrimeiroQuadro = null; f(); }
   }

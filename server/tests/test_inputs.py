@@ -74,13 +74,15 @@ def test_watchdog_release_on_timeout():
     assert s.pressed == set()
 
 
-def test_soltar_em_ate_3s():
+def test_tolera_engasgo_de_rede_e_solta_em_ate_5s():
     b = Falso(); s = InputState(b)
     t = [0.0]
     w = PingWatch(s, clock=lambda: t[0])
     s.key("KeyW", True); w.ping()
-    t[0] = 2.6
-    assert w.check() is True  # com tique de 0,5 s, solta antes de 3 s
+    t[0] = 3.5
+    assert w.check() is False  # Wi-Fi do iPhone engasga ~1-3 s: não solta à toa
+    t[0] = 4.1
+    assert w.check() is True
 
 
 def test_roda_do_mouse_limitada():

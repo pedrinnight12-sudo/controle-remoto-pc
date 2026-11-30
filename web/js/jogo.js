@@ -9,9 +9,11 @@ const MOVEU = 10;         // px para virar arrasto
 const TOQUE_MS = 300;     // toque rápido = clique
 const PASSO_RODA = 40;    // px de pinça por clique da roda
 const LADO_ESQ = 0.4;     // fração da tela que é do analógico
+const TOPO_LIVRE = 0.35;  // parte de cima do lado esquerdo continua sendo clique
 
 export class GestosJogo {
-  constructor({ largura, enviar, pontoPc, sens }) {
+  constructor({ largura, altura = () => Infinity, enviar, pontoPc, sens }) {
+    this.altura = altura;
     this.largura = largura; this.enviar = enviar; this.pontoPc = pontoPc; this.sens = sens;
     this.dedos = new Map(); // id -> {papel, ...}
     this.teclas = new Set();
@@ -26,7 +28,8 @@ export class GestosJogo {
   _papel(p) { return [...this.dedos.values()].find((d) => d.papel === p); }
 
   down(id, x, y, t) {
-    if (!this._papel("joy") && x < this.largura() * LADO_ESQ) {
+    // analógico só no canto de baixo à esquerda (igual Roblox mobile); em cima é clique/câmera
+    if (!this._papel("joy") && x < this.largura() * LADO_ESQ && y > this.altura() * TOPO_LIVRE) {
       this.dedos.set(id, { papel: "joy", cx: x, cy: y, x, y, t0: t, andou: false });
       return;
     }

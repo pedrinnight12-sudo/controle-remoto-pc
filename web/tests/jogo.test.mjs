@@ -8,6 +8,7 @@ function novo() {
   const cmds = [];
   const g = new GestosJogo({
     largura: () => 1000,
+    altura: () => 500,
     enviar: (m) => cmds.push(m),
     pontoPc: (x, y) => ({ x: x / 1000, y: y / 500 }),
     sens: () => 2,
@@ -100,4 +101,12 @@ test("segurar o analógico parado não clica", () => {
   g.down(1, 150, 300, 0);
   g.up(1, 150, 300, 900);
   assert.equal(cmds.length, 0);
+});
+
+test("parte de cima do lado esquerdo não vira analógico (é clique/câmera)", () => {
+  const { g, cmds } = novo();
+  g.down(1, 150, 100, 0);          // y=100 de 500: em cima
+  assert.equal(g.analogico(), null);
+  g.up(1, 150, 100, 100);
+  assert.deepEqual(cmds.map((c) => c.t), ["mouse_abs", "click"]);
 });

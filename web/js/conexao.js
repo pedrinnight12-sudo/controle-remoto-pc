@@ -8,10 +8,11 @@ export function urlDoServidor(salvo, local = window.location) {
   return base.replace(/^http/i, "ws") + "/ws";
 }
 
-const SILENCIO_MS = 4000;
+const SILENCIO_MS = 8000; // Wi-Fi do iPhone engasga 1-3 s; só derruba se ficar mudo de verdade
 
 export class Conexao {
-  constructor({ url, aoMensagem, aoBinario, aoEstado }) {
+  constructor({ url, aoMensagem, aoBinario, aoEstado, aoPing = () => {} }) {
+    this.aoPing = aoPing;
     this.url = url;
     this.aoMensagem = aoMensagem;
     this.aoBinario = aoBinario;
@@ -39,6 +40,7 @@ export class Conexao {
       this.ping = setInterval(() => {
         // celular sem sinal às vezes deixa o socket "aberto" e mudo: derruba e refaz
         if (Date.now() - this.ultimo > SILENCIO_MS) { this._caiu(ws); return; }
+        this.aoPing();
         this.enviar({ t: "ping" });
       }, 1000);
     };
