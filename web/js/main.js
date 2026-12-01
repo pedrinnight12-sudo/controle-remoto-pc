@@ -212,7 +212,7 @@ palco.addEventListener("pointerdown", (e) => {
 });
 
 palco.addEventListener("pointermove", (e) => {
-  if (S.modo === "jogo") { jogo.move(e.pointerId, lx(e), ly(e)); desenharAnalogico(); return; }
+  if (S.modo === "jogo") { jogo.move(e.pointerId, lx(e), ly(e), performance.now()); desenharAnalogico(); return; }
   if (!dedos.has(e.pointerId)) return;
   dedos.set(e.pointerId, { x: lx(e), y: ly(e) });
   if (!gesto) return;
@@ -286,8 +286,7 @@ function fimDedo(e) {
       const p = pontoPc(lx(e), ly(e));
       if (p) {
         mira(lx(e), ly(e));
-        con.enviar({ t: "mouse_abs", ...p });
-        con.enviar({ t: "click", button: "left" });
+        con.enviar({ t: "tap", ...p });
       }
     }
     gesto = null;

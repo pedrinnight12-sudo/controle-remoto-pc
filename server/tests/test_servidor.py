@@ -237,3 +237,14 @@ async def test_janela_de_envio_cresce_com_fps(aiohttp_client, estado):
     assert janela_envio("economia") == 3
     assert janela_envio("ultra") == 12
     assert janela_envio("alta") == 6
+
+
+async def test_tap_move_espera_e_clica_no_ponto(aiohttp_client, estado):
+    c = await aiohttp_client(criar_app(estado, WEB))
+    ws = await c.ws_connect("/ws", headers=ORIG)
+    await _hello(ws)
+    await ws.send_json({"t": "tap", "x": 0.5, "y": 0.5})
+    await asyncio.sleep(0.3)
+    ev = [e for e in estado.inputs.b.ev if e[0] in ("abs", "btn")]
+    assert ev == [("abs", 400, 300), ("btn", "left", True), ("btn", "left", False)]
+    await ws.close()

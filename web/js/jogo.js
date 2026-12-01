@@ -8,6 +8,7 @@ import { classificarDoisDedos } from "./gestos.js";
 const RAIO = 70;          // px lógicos até o analógico "bater no fim"
 const MOVEU = 10;         // px para virar arrasto
 const TOQUE_MS = 300;     // toque rápido = clique
+const MIRA_MS = 350;      // segurou parado esse tempo e arrastou = mouse segue o dedo
 const PASSO_RODA = 40;    // px de pinça por clique da roda
 const PASSO_ROLAR = 25;   // px de arrasto com 2 dedos por clique da roda (rolar listas)
 const LADO_ESQ = 0.4;     // fração da tela que é do analógico
@@ -49,7 +50,7 @@ export class GestosJogo {
     this.dedos.set(id, { papel: "toque", x0: x, y0: y, t0: t, x, y });
   }
 
-  move(id, x, y) {
+  move(id, x, y, t = 0) {
     const d = this.dedos.get(id);
     if (!d) return;
     if (d.papel === "joy") {
@@ -62,10 +63,18 @@ export class GestosJogo {
       this._teclasNovas(teclas);
     } else if (d.papel === "toque") {
       if (Math.hypot(x - d.x0, y - d.y0) > MOVEU) {
-        d.papel = "cam";
-        this.enviar({ t: "mouse_btn", button: "right", down: true });
-        this._camera(d, x, y, d.x0, d.y0);
+        if (t - d.t0 >= MIRA_MS) {
+          // segurou e arrastou: o mouse acompanha o dedo (posicionar unidade, mirar)
+          d.papel = "mira";
+          this._mira(d, x, y);
+        } else {
+          d.papel = "cam";
+          this.enviar({ t: "mouse_btn", button: "right", down: true });
+          this._camera(d, x, y, d.x0, d.y0);
+        }
       }
+    } else if (d.papel === "mira") {
+      this._mira(d, x, y);
     } else if (d.papel === "cam") {
       this._camera(d, x, y, d.x, d.y);
     } else if (d.papel === "pinca") {
@@ -96,6 +105,17 @@ export class GestosJogo {
     }
   }
 
+  _mira(d, x, y) {
+    d.x = x; d.y = y;
+    const p = this.pontoPc(x, y);
+    if (p) this.enviar({ t: "mouse_abs", ...p });
+  }
+
+  _tap(x, y) {
+    const p = this.pontoPc(x, y);
+    if (p) this.enviar({ t: "tap", ...p });
+  }
+
   _camera(d, x, y, ax, ay) {
     const dx = Math.round((x - ax) * this.sens()), dy = Math.round((y - ay) * this.sens());
     d.x = x; d.y = y;
@@ -109,16 +129,11 @@ export class GestosJogo {
     if (d.papel === "joy") {
       this._teclasNovas(new Set());
       // toque rápido sem andar = clique (botões do lado esquerdo da tela do jogo)
-      if (!d.andou && t - d.t0 < TOQUE_MS) {
-        const p = this.pontoPc(x, y);
-        if (p) { this.enviar({ t: "mouse_abs", ...p }); this.enviar({ t: "click", button: "left" }); }
-      }
+      if (!d.andou && t - d.t0 < TOQUE_MS) this._tap(x, y);
     }
     else if (d.papel === "cam") this.enviar({ t: "mouse_btn", button: "right", down: false });
-    else if (d.papel === "toque" && t - d.t0 < TOQUE_MS) {
-      const p = this.pontoPc(x, y);
-      if (p) { this.enviar({ t: "mouse_abs", ...p }); this.enviar({ t: "click", button: "left" }); }
-    } else if (d.papel === "pinca") {
+    else if ((d.papel === "toque" && t !== Infinity) || d.papel === "mira") this._tap(x, y);
+    else if (d.papel === "pinca") {
       for (const oid of d.par.ids) {
         const o = this.dedos.get(oid);
         if (o) o.papel = "ignorar";

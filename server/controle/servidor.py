@@ -221,6 +221,15 @@ class Sessao:
             if m.get("down"):
                 self._frente()
             i.mouse_btn(str(m.get("button")), bool(m.get("down")))
+        elif t == "tap":
+            # move o mouse, espera ~2 quadros (o jogo precisa "ver" o mouse ali), e só então clica
+            self._frente()
+            b = str(m.get("button", "left"))
+            i.mouse_abs(m.get("x", 0), m.get("y", 0), self.area)
+            await asyncio.sleep(0.05)
+            i.mouse_btn(b, True)
+            await asyncio.sleep(0.03)
+            i.mouse_btn(b, False)
         elif t == "click":
             self._frente()
             i.click(str(m.get("button", "left")))

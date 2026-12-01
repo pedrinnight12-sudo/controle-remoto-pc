@@ -1,7 +1,7 @@
 // Diagnóstico na tela: quantos quadros chegam e são desenhados, maior pausa da rede e atraso (ping).
 const JANELA_MS = 5000;
 
-export const VERSAO = "v30.11-c"; // muda a cada app novo: confirma qual versão está instalada
+export const VERSAO = "v30.11-d"; // muda a cada app novo: confirma qual versão está instalada
 
 export class Diagnostico {
   constructor() {
