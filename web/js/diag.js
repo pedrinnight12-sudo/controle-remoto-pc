@@ -1,6 +1,8 @@
 // Diagnóstico na tela: quantos quadros chegam e são desenhados, maior pausa da rede e atraso (ping).
 const JANELA_MS = 5000;
 
+export const VERSAO = "v30.11-c"; // muda a cada app novo: confirma qual versão está instalada
+
 export class Diagnostico {
   constructor() {
     this.chegadas = [];
@@ -38,6 +40,6 @@ export class Diagnostico {
 
   texto(agora) {
     const r = this.resumo(agora);
-    return `chega ${r.fps} fps · mostra ${r.desenhados} fps · pausa ${r.maiorPausa} ms · ping ${r.rtt ?? "?"} ms`;
+    return `${VERSAO} · chega ${r.fps} fps · mostra ${r.desenhados} fps · pausa ${r.maiorPausa} ms · ping ${r.rtt ?? "?"} ms`;
   }
 }

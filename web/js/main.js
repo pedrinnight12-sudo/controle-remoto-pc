@@ -6,7 +6,7 @@ import { toqueParaPc, limitarVista } from "./coords.js";
 import { carregarLayout, salvarLayout, layoutPadrao, exportarLayout, importarLayout } from "./layout.js";
 import { logico, tamanhoLogico } from "./tela.js";
 import { GestosJogo } from "./jogo.js";
-import { Diagnostico } from "./diag.js";
+import { Diagnostico, VERSAO } from "./diag.js";
 
 const $ = (id) => document.getElementById(id);
 // Tudo trabalha numa tela "lógica" deitada (o app gira sozinho se o celular estiver em pé).
@@ -402,7 +402,7 @@ function abrirConfig() {
   $("cf-servidor").value = store.getItem("servidor") || "";
   $("cf-opacidade").value = S.layout.opacidade;
   $("cf-sens").value = S.sens;
-  $("cf-info").textContent = `Vídeo: ${S.jpeg ? "modo foto (JPEG)" : "H.264 (WebCodecs)"} · recebido ${(video.bytes / 1048576).toFixed(1)} MB nesta sessão`;
+  $("cf-info").textContent = `App ${VERSAO} · Vídeo: ${S.jpeg ? "modo foto (JPEG)" : "H.264 (WebCodecs)"} · recebido ${(video.bytes / 1048576).toFixed(1)} MB nesta sessão`;
   $("config").hidden = false;
 }
 $("b-config").onclick = abrirConfig;
